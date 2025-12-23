@@ -1,41 +1,44 @@
 name: todolist
-
 services:
   db:
     image: mysql:9.5.0
-    restart: always
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: todolist
       MYSQL_USER: todolist
       MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
+      - db_data:/var/lib/mysql
       - ./todolist.sql:/docker-entrypoint-initdb.d/todolist.sql:ro
-      - db_data:/var/lib/mysql # Ajouté pour garder tes tâches en mémoire
+    networks:
+      - back_tier
+    restart: always
 
   app:
     build: .
-    image: todolist/app
     depends_on:
       - db
-    restart: always
     environment:
       TODOLIST_DB_HOST: db
-      TODOLIST_DB_USER: todolist
-      TODOLIST_DB_NAME: todolist
       TODOLIST_DB_PASS: ${MYSQL_PASSWORD}
-      TODOLIST_BASE_URL: / # Configuration de l'URL de base
+    networks:
+      - front_tier
+      - back_tier
+    restart: always
 
   rp:
     image: nginx:1.29-alpine
     ports:
       - '12000:80'
-    depends_on:
-      - app
-    restart: always
     volumes:
       - ./site.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - front_tier
+    restart: always
 
-# Déclaration du volume pour la base de données
+networks:
+  front_tier:
+  back_tier:
+
 volumes:
   db_data:
